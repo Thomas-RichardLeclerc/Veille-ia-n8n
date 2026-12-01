@@ -1,0 +1,5 @@
+# Base de données locale : seul schema.sql est versionné
+veille.db
+
+# Dépendances
+node_modules/
