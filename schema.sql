@@ -1,0 +1,22 @@
+-- Schéma de la base de la veille IA
+-- Usage : sqlite3 veille.db < schema.sql
+
+CREATE TABLE sources (
+  id INTEGER PRIMARY KEY,
+  nom TEXT,
+  url_flux TEXT
+);
+
+CREATE TABLE articles (
+  id INTEGER PRIMARY KEY,
+  titre TEXT,
+  url TEXT UNIQUE,
+  source_id INTEGER,
+  date_publication TEXT,
+  date_recuperation TEXT DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (source_id) REFERENCES sources(id)
+);
+
+INSERT INTO sources (nom, url_flux) VALUES
+  ('Frandroid', 'https://www.frandroid.com/tag/intelligence-artificielle/feed'),
+  ('Les Numeriques', 'https://www.lesnumeriques.com/rss.xml');

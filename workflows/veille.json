@@ -84,7 +84,7 @@
       "type": "n8n-nodes-base.aggregate",
       "typeVersion": 1,
       "position": [
-        1120,
+        1344,
         0
       ],
       "id": "3e4e8e0f-4133-4332-ba08-5f345e19ba6a",
@@ -113,7 +113,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        1392,
+        1616,
         0
       ],
       "id": "8c1ef0c2-5044-423e-97d6-bc509da271ff",
@@ -212,7 +212,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        1952,
+        2176,
         0
       ],
       "id": "22bdb9ef-4fee-4ee7-83b3-a27aec631dc6",
@@ -238,7 +238,7 @@
       "type": "@n8n/n8n-nodes-langchain.googleGemini",
       "typeVersion": 1.2,
       "position": [
-        1616,
+        1840,
         0
       ],
       "id": "57e34989-ec93-4468-b6d3-6b9a85a20106",
@@ -292,6 +292,19 @@
       ],
       "id": "9eb694df-f905-4414-883b-735f51bb0047",
       "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": "const sqlite3 = require('sqlite3');\nconst db = new sqlite3.Database('C:/Users/thoma/projets/Veille-ia-n8n/veille.db');\n\nconst run = (sql, params) => new Promise((resolve, reject) => {\n  db.run(sql, params, function (err) {\n    if (err) reject(err); else resolve(this.changes);\n  });\n});\n\nconst get = (sql, params) => new Promise((resolve, reject) => {\n  db.get(sql, params, (err, row) => {\n    if (err) reject(err); else resolve(row);\n  });\n});\n\nconst nouveaux = [];\n\nfor (const item of $input.all()) {\n  const a = item.json;\n\n  const source = await get('SELECT id FROM sources WHERE nom = ?', [a.source]);\n  if (!source) continue;\n\n  const changes = await run(\n    'INSERT OR IGNORE INTO articles (titre, url, source_id, date_publication) VALUES (?, ?, ?, ?)',\n    [a.title, a.link, source.id, a.isoDate]\n  );\n\n  if (changes === 1) nouveaux.push(item);\n}\n\ndb.close();\nreturn nouveaux;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        0
+      ],
+      "id": "22cba371-1d4c-49a8-bbc4-aed2a8308154",
+      "name": "Déduplication"
     }
   ],
   "pinData": {},
@@ -373,7 +386,7 @@
       "main": [
         [
           {
-            "node": "Aggregate",
+            "node": "Déduplication",
             "type": "main",
             "index": 0
           }
@@ -412,6 +425,17 @@
           }
         ]
       ]
+    },
+    "Déduplication": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": true,
@@ -419,7 +443,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "63a499f8-3878-40c5-af00-91c8ba2fde4e",
+  "versionId": "7b7f4e7c-c6ef-4c59-b966-dd5a4df76a47",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "a99ee8864f08547b94e3fc8d6917fa2c226523d432f31aa43253eaf6f0b62d0b"
