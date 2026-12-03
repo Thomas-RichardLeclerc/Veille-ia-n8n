@@ -10,7 +10,7 @@
         0
       ],
       "id": "603abc43-d32c-40ca-a74b-6c1a52ff780f",
-      "name": "When clicking ‘Execute workflow’"
+      "name": "Déclencheur manuel"
     },
     {
       "parameters": {
@@ -24,7 +24,7 @@
         0
       ],
       "id": "12e07473-35c7-4370-b89c-a148054542e5",
-      "name": "RSS Read",
+      "name": "Lecture RSS",
       "onError": "continueErrorOutput"
     },
     {
@@ -40,7 +40,7 @@
             {
               "id": "e8399f83-ef03-4f0a-a0c5-f2f6fd870158",
               "name": "source",
-              "value": "={{ $('Code in JavaScript').item.json.nom }}",
+              "value": "={{ $('Liste des sources').item.json.nom }}",
               "type": "string"
             }
           ]
@@ -55,7 +55,7 @@
         0
       ],
       "id": "f55fdee7-984b-4f4b-9a9f-0471630b8815",
-      "name": "Edit Fields"
+      "name": "Ligne de digest"
     },
     {
       "parameters": {
@@ -68,7 +68,7 @@
         0
       ],
       "id": "c7e4b9b2-7a8a-4c23-90d9-f62e8feae722",
-      "name": "Code in JavaScript"
+      "name": "Liste des sources"
     },
     {
       "parameters": {
@@ -88,7 +88,7 @@
         0
       ],
       "id": "3e4e8e0f-4133-4332-ba08-5f345e19ba6a",
-      "name": "Aggregate"
+      "name": "Regroupement"
     },
     {
       "parameters": {
@@ -98,12 +98,6 @@
               "id": "accb5ba6-325b-4155-ac06-9b58b238d830",
               "name": "corpsMessage",
               "value": "={{ $json.lignedigest.join('\\n\\n') }}",
-              "type": "string"
-            },
-            {
-              "id": "91d6fa95-c425-47f9-8e00-d29b66ed6225",
-              "name": "taille",
-              "value": "={{ $json.lignedigest.join('\\n\\n').length() }}",
               "type": "string"
             }
           ]
@@ -117,7 +111,7 @@
         0
       ],
       "id": "8c1ef0c2-5044-423e-97d6-bc509da271ff",
-      "name": "Edit Fields1"
+      "name": "Corps du message"
     },
     {
       "parameters": {
@@ -216,7 +210,7 @@
         0
       ],
       "id": "22bdb9ef-4fee-4ee7-83b3-a27aec631dc6",
-      "name": "HTTP Request"
+      "name": "Envoi Discord"
     },
     {
       "parameters": {
@@ -242,7 +236,7 @@
         0
       ],
       "id": "57e34989-ec93-4468-b6d3-6b9a85a20106",
-      "name": "Message a model",
+      "name": "Résumé IA",
       "credentials": {
         "googlePalmApi": {
           "id": "FzRQ10YQ064Ska1f",
@@ -258,7 +252,7 @@
         "bodyParameters": {
           "parameters": [
             {
-              "name": "=content",
+              "name": "content",
               "value": "=⚠️ Veille IA : le flux {{ $json.nom }} n'a pas répondu."
             }
           ]
@@ -291,11 +285,11 @@
         -128
       ],
       "id": "9eb694df-f905-4414-883b-735f51bb0047",
-      "name": "Schedule Trigger"
+      "name": "Déclencheur 7h"
     },
     {
       "parameters": {
-        "jsCode": "const sqlite3 = require('sqlite3');\nconst db = new sqlite3.Database('C:/Users/thoma/projets/Veille-ia-n8n/veille.db');\n\nconst run = (sql, params) => new Promise((resolve, reject) => {\n  db.run(sql, params, function (err) {\n    if (err) reject(err); else resolve(this.changes);\n  });\n});\n\nconst get = (sql, params) => new Promise((resolve, reject) => {\n  db.get(sql, params, (err, row) => {\n    if (err) reject(err); else resolve(row);\n  });\n});\n\nconst nouveaux = [];\n\nfor (const item of $input.all()) {\n  const a = item.json;\n\n  const source = await get('SELECT id FROM sources WHERE nom = ?', [a.source]);\n  if (!source) continue;\n\n  const changes = await run(\n    'INSERT OR IGNORE INTO articles (titre, url, source_id, date_publication) VALUES (?, ?, ?, ?)',\n    [a.title, a.link, source.id, a.isoDate]\n  );\n\n  if (changes === 1) nouveaux.push(item);\n}\n\ndb.close();\nreturn nouveaux;"
+        "jsCode": "const sqlite3 = require('sqlite3');\n\n/* Le chemin de la base vit dans une variable d'environnement : le dépôt\n   est public, et la base n'est pas au même endroit sur deux machines. */\n/* n8n expose les variables d'environnement sous $env dans les nœuds de code.\n   Le repli sur process.env couvre les versions qui ne le font pas. */\nconst env = (typeof $env !== 'undefined' && $env) || (typeof process !== 'undefined' && process.env) || {};\nconst chemin = env.VEILLE_DB;\n\nif (!chemin) {\n  throw new Error(\"La variable d'environnement VEILLE_DB n'est pas définie : elle doit contenir le chemin du fichier veille.db.\");\n}\n\nconst db = new sqlite3.Database(chemin);\n\nconst run = (sql, params) => new Promise((resolve, reject) => {\n  db.run(sql, params, function (err) {\n    if (err) reject(err); else resolve(this.changes);\n  });\n});\n\nconst get = (sql, params) => new Promise((resolve, reject) => {\n  db.get(sql, params, (err, row) => {\n    if (err) reject(err); else resolve(row);\n  });\n});\n\nconst nouveaux = [];\n\ntry {\n  for (const item of $input.all()) {\n    const a = item.json;\n\n    const source = await get('SELECT id FROM sources WHERE nom = ?', [a.source]);\n\n    /* Une source absente de la table est une erreur de configuration, pas un\n       cas normal : l'ignorer en silence ferait disparaître tous ses articles\n       sans que rien ne le signale. On arrête, et le message dit quoi corriger. */\n    if (!source) {\n      throw new Error(`Source inconnue en base : \"${a.source}\". Le nom doit être identique dans la table sources et dans le nœud Liste des sources.`);\n    }\n\n    const changes = await run(\n      'INSERT OR IGNORE INTO articles (titre, url, source_id, date_publication) VALUES (?, ?, ?, ?)',\n      [a.title, a.link, source.id, a.isoDate]\n    );\n\n    /* INSERT OR IGNORE ne renvoie 1 que si la ligne a réellement été écrite :\n       l'URL est unique, donc un article déjà connu ne va pas plus loin. */\n    if (changes === 1) nouveaux.push(item);\n  }\n} finally {\n  db.close();\n}\n\nreturn nouveaux;\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -309,22 +303,22 @@
   ],
   "pinData": {},
   "connections": {
-    "When clicking ‘Execute workflow’": {
+    "Déclencheur manuel": {
       "main": [
         [
           {
-            "node": "Code in JavaScript",
+            "node": "Liste des sources",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "RSS Read": {
+    "Lecture RSS": {
       "main": [
         [
           {
-            "node": "Edit Fields",
+            "node": "Ligne de digest",
             "type": "main",
             "index": 0
           }
@@ -338,18 +332,18 @@
         ]
       ]
     },
-    "Code in JavaScript": {
+    "Liste des sources": {
       "main": [
         [
           {
-            "node": "RSS Read",
+            "node": "Lecture RSS",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Edit Fields": {
+    "Ligne de digest": {
       "main": [
         [
           {
@@ -360,11 +354,11 @@
         ]
       ]
     },
-    "Aggregate": {
+    "Regroupement": {
       "main": [
         [
           {
-            "node": "Edit Fields1",
+            "node": "Corps du message",
             "type": "main",
             "index": 0
           }
@@ -393,33 +387,33 @@
         ]
       ]
     },
-    "Edit Fields1": {
+    "Corps du message": {
       "main": [
         [
           {
-            "node": "Message a model",
+            "node": "Résumé IA",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Message a model": {
+    "Résumé IA": {
       "main": [
         [
           {
-            "node": "HTTP Request",
+            "node": "Envoi Discord",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Schedule Trigger": {
+    "Déclencheur 7h": {
       "main": [
         [
           {
-            "node": "Code in JavaScript",
+            "node": "Liste des sources",
             "type": "main",
             "index": 0
           }
@@ -430,7 +424,7 @@
       "main": [
         [
           {
-            "node": "Aggregate",
+            "node": "Regroupement",
             "type": "main",
             "index": 0
           }

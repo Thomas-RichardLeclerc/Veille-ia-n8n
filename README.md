@@ -2,20 +2,23 @@
 
 Un workflow n8n qui lit des flux RSS chaque matin, filtre les articles pertinents, les fait résumer par un modèle de langage et envoie le digest sur Discord.
 
-![Exemple de digest reçu sur Discord](docs/digest-discord.png)
-
 ## Architecture
+
+Les libellés du schéma sont les noms réels des nœuds dans n8n.
 
 ```mermaid
 flowchart TD
-    A1[Horaire 7h] --> B[Liste des sources]
-    A2[Manuel] --> B
+    A1[Déclencheur 7h] --> B[Liste des sources]
+    A2[Déclencheur manuel] --> B
     B --> C[Lecture RSS]
-    C --> D[Filtre date]
+    C --> M[Ligne de digest]
+    M --> D[Filtre date]
     D --> E[Filtre pertinence]
-    E --> N[(Base SQLite)]
+    E --> N[Déduplication]
+    N -.- S[(veille.db)]
     N --> F[Regroupement]
-    F --> G[Résumé IA]
+    F --> P[Corps du message]
+    P --> G[Résumé IA]
     G --> H[Envoi Discord]
     C -. en cas d'erreur .-> I[Alerte source]
     style I fill:#ffe0cc,stroke:#cc6600
@@ -72,10 +75,10 @@ Le résumé produit par le modèle porte sur l'ensemble des articles d'une exéc
 Le fichier `workflows/veille.json` ne contient aucun secret. La configuration est donc à recréer localement.
 
 1. **Installer n8n** et le lancer sur `localhost:5678`.
-2. **Créer la base** en lançant `sqlite3 veille.db < schema.sql` à la racine du dépôt. Le fichier `veille.db` n'est pas versionné : il se recrée à partir du schéma.
+2. **Créer la base** en lançant `sqlite3 veille.db < schema.sql` à la racine du dépôt. Le fichier `veille.db` n'est pas versionné : il se recrée à partir du schéma. Exposer ensuite son chemin complet dans une variable d'environnement nommée `VEILLE_DB` : le dépôt est public, et la base n'est pas au même endroit sur deux machines.
 3. **Importer le workflow** depuis l'interface, menu *Import from file*.
 4. **Créer une clé d'API Gemini** sur Google AI Studio, et l'enregistrer dans les credentials n8n du nœud correspondant.
-5. **Créer un webhook Discord** dans les paramètres du salon de destination, puis exposer son URL dans une variable d'environnement nommée `DISCORD_WEBHOOK` avant de démarrer n8n.
+5. **Créer un webhook Discord** dans les paramètres du salon de destination, puis exposer son URL dans une variable d'environnement nommée `DISCORD_WEBHOOK`. Les deux variables, `VEILLE_DB` et `DISCORD_WEBHOOK`, doivent être définies avant de démarrer n8n.
 6. **Autoriser les accès bloqués par défaut** au démarrage de n8n : `N8N_BLOCK_ENV_ACCESS_IN_NODE=false` pour la lecture des variables d'environnement, et `NODE_FUNCTION_ALLOW_EXTERNAL=sqlite3` pour l'usage du module SQLite dans un nœud de code.
 Le module doit être installé au préalable avec `npm install -g sqlite3`.
 7. **Publier le workflow** pour que le déclencheur horaire devienne actif. Tant qu'il reste en brouillon, seul le déclenchement manuel fonctionne.

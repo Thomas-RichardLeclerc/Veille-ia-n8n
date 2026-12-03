@@ -17,6 +17,8 @@ CREATE TABLE articles (
   FOREIGN KEY (source_id) REFERENCES sources(id)
 );
 
+-- Les noms doivent être identiques à ceux du nœud « Liste des sources » du
+-- workflow : c'est sur le nom que l'article est rattaché à sa source.
 INSERT INTO sources (nom, url_flux) VALUES
-  ('Frandroid', 'https://www.frandroid.com/tag/intelligence-artificielle/feed'),
-  ('Les Numeriques', 'https://www.lesnumeriques.com/rss.xml');
+  ('Frandroid', 'https://www.frandroid.com/culture-tech/intelligence-artificielle/feed'),
+  ('Les Numériques', 'https://www.lesnumeriques.com/intelligence-artificielle/rss.xml');
