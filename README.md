@@ -2,6 +2,8 @@
 
 Un workflow n8n qui lit des flux RSS chaque matin, filtre les articles pertinents, les fait résumer par un modèle de langage et envoie le digest sur Discord.
 
+![Exemple de digest reçu sur Discord](docs/digest-discord.png)
+
 ## Architecture
 
 Les libellés du schéma sont les noms réels des nœuds dans n8n.
